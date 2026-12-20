@@ -49,29 +49,30 @@ function inferCategory(tags, fallbackLabel) {
   return raw.replace(/_/g, ' ').replace(/\b\w/g, (m) => m.toUpperCase());
 }
 
-function buildOverpassQuery({ lat, lng, radiusMeters, osmFilters, keyword, limit, onlyWithPhone }) {
-  const safeLimit = Math.min(Math.max(Number(limit) || 250, 20), 500);
+function buildOverpassQuery({ lat, lng, radiusMeters, osmFilters, keyword, limit, onlyWithPhone, isAllNiche }) {
+  const safeLimit = Math.min(Math.max(Number(limit) || 250, 20), 400);
   const around = `(around:${Math.round(radiusMeters)},${lat},${lng})`;
-  const phoneClause = onlyWithPhone ? '["phone"]' : '';
-  const contactPhoneClause = onlyWithPhone ? '["contact:phone"]' : '';
 
   const lines = [];
   if (keyword && keyword.trim()) {
     const escaped = keyword.trim().replace(/["\\]/g, '').replace(/[.*+?^${}()|[\]]/g, '\\$&');
-    lines.push(`nw["name"~"${escaped}",i]${around};`);
+    lines.push(`node["name"~"${escaped}",i]${around};`);
+  } else if (isAllNiche && onlyWithPhone) {
+    // Fast, high-yield query for "All Local Businesses" with phone numbers
+    lines.push(`node["phone"]["name"]${around};`);
+    lines.push(`node["contact:phone"]["name"]${around};`);
   } else if (onlyWithPhone) {
-    // Querying phone-tagged businesses directly is MUCH faster & gives far more usable leads
     for (const f of osmFilters) {
-      lines.push(`nw${f}${phoneClause}${around};`);
-      lines.push(`nw${f}${contactPhoneClause}${around};`);
+      lines.push(`node${f}["phone"]${around};`);
+      lines.push(`node${f}["contact:phone"]${around};`);
     }
   } else {
     for (const f of osmFilters) {
-      lines.push(`nw${f}${around};`);
+      lines.push(`node${f}${around};`);
     }
   }
 
-  return `[out:json][timeout:18];\n(\n  ${lines.join('\n  ')}\n);\nout center tags ${safeLimit};`;
+  return `[out:json][timeout:18];\n(\n  ${lines.join('\n  ')}\n);\nout tags ${safeLimit};`;
 }
 
 async function fetchWithTimeout(url, options, timeoutMs = 18000) {
@@ -107,7 +108,14 @@ async function queryOverpass(query) {
         continue;
       }
 
-      const json = await res.json();
+      const rawText = await res.text();
+      let json;
+      try {
+        json = JSON.parse(rawText);
+      } catch {
+        errors.push(`${new URL(endpoint).hostname}: non-JSON/busy`);
+        continue;
+      }
       if (!json || !Array.isArray(json.elements)) {
         errors.push(`${new URL(endpoint).hostname}: invalid response`);
         continue;
@@ -140,7 +148,8 @@ async function searchOpenStreetMap({ cityId, nicheId, radiusKm, keyword, onlyWit
     osmFilters: niche.osmFilters,
     keyword,
     limit,
-    onlyWithPhone
+    onlyWithPhone,
+    isAllNiche: nicheId === 'all'
   });
 
   let data;
@@ -157,7 +166,8 @@ async function searchOpenStreetMap({ cityId, nicheId, radiusKm, keyword, onlyWit
         osmFilters: niche.osmFilters,
         keyword,
         limit: 150,
-        onlyWithPhone
+        onlyWithPhone,
+        isAllNiche: nicheId === 'all'
       });
       data = await queryOverpass(query);
     } else {
