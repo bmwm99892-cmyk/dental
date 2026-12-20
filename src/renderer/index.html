@@ -1,0 +1,382 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; style-src 'self' 'unsafe-inline'; script-src 'self';" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>PakLead Finder — Pakistan Business Lead CRM</title>
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+  <div class="app-shell">
+    <!-- Sidebar -->
+    <aside class="sidebar">
+      <div class="brand">
+        <div class="brand-badge">PK</div>
+        <div>
+          <div class="brand-title">PakLead Finder</div>
+          <div class="brand-sub">Website Sales CRM</div>
+        </div>
+      </div>
+
+      <nav class="nav">
+        <button class="nav-btn active" data-tab="discover">
+          <span class="nav-icon">🔍</span>
+          <span>Find Leads</span>
+        </button>
+        <button class="nav-btn" data-tab="crm">
+          <span class="nav-icon">📋</span>
+          <span>My Leads</span>
+          <span class="nav-count" id="navLeadCount">0</span>
+        </button>
+        <button class="nav-btn" data-tab="templates">
+          <span class="nav-icon">💬</span>
+          <span>Pitch Templates</span>
+        </button>
+        <button class="nav-btn" data-tab="settings">
+          <span class="nav-icon">⚙️</span>
+          <span>Settings</span>
+        </button>
+      </nav>
+
+      <div class="sidebar-footer">
+        <div class="mini-stat">
+          <span class="mini-label">No-Website Leads</span>
+          <span class="mini-value" id="sidebarNoWebCount">0</span>
+        </div>
+        <div class="mini-stat">
+          <span class="mini-label">Won Deals</span>
+          <span class="mini-value accent" id="sidebarWonCount">0</span>
+        </div>
+      </div>
+    </aside>
+
+    <!-- Main Workspace -->
+    <main class="main">
+      <!-- DISCOVER VIEW -->
+      <section class="view active" id="view-discover">
+        <header class="view-header">
+          <div>
+            <h1>Find Pakistani Business Leads</h1>
+            <p class="subtitle">Discover real businesses with phone numbers and filter out those without websites.</p>
+          </div>
+          <div class="header-actions">
+            <button class="btn btn-secondary" id="btnOpenManualAdd">+ Manual Lead</button>
+          </div>
+        </header>
+
+        <div class="card search-panel">
+          <div class="form-grid">
+            <div class="field">
+              <label for="searchCity">City (Pakistan)</label>
+              <select id="searchCity"></select>
+            </div>
+            <div class="field">
+              <label for="searchNiche">Business Category</label>
+              <select id="searchNiche"></select>
+            </div>
+            <div class="field">
+              <label for="searchKeyword">Custom Keyword (Optional)</label>
+              <input type="text" id="searchKeyword" placeholder="e.g. Dental, Biryani, Boutique..." />
+            </div>
+            <div class="field">
+              <label for="searchRadius">Radius (km)</label>
+              <input type="number" id="searchRadius" min="1" max="35" value="10" />
+            </div>
+            <div class="field">
+              <label for="searchSource">Data Source</label>
+              <select id="searchSource">
+                <option value="osm">OpenStreetMap (Free, No Key)</option>
+                <option value="google">Google Places API (Own Key)</option>
+              </select>
+            </div>
+            <div class="field field-submit">
+              <button class="btn btn-primary btn-block" id="btnRunSearch">
+                Search Businesses
+              </button>
+            </div>
+          </div>
+
+          <div class="filter-bar">
+            <label class="checkbox-pill">
+              <input type="checkbox" id="filterHasPhone" checked />
+              <span>Has Phone Number Only</span>
+            </label>
+            <label class="checkbox-pill">
+              <input type="checkbox" id="filterNoWebsite" checked />
+              <span>No Website Only (Best Leads)</span>
+            </label>
+            <span class="search-meta" id="searchMeta">Ready to search across 20 Pakistani cities.</span>
+          </div>
+        </div>
+
+        <div class="results-toolbar">
+          <div class="toolbar-left">
+            <label class="checkbox-inline">
+              <input type="checkbox" id="selectAllResults" />
+              <span>Select all (<span id="selectedResultsCount">0</span>)</span>
+            </label>
+          </div>
+          <div class="toolbar-right">
+            <button class="btn btn-secondary" id="btnSaveSelected" disabled>Save Selected to CRM</button>
+            <button class="btn btn-primary" id="btnSaveAll" disabled>Save All Results</button>
+            <button class="btn btn-secondary" id="btnExportResults" disabled>Export Results CSV</button>
+          </div>
+        </div>
+
+        <div class="card table-card">
+          <table class="data-table">
+            <thead>
+              <tr>
+                <th style="width:36px;"></th>
+                <th>Business</th>
+                <th>Category</th>
+                <th>Phone / WhatsApp</th>
+                <th>Website</th>
+                <th>Score</th>
+                <th style="width:190px;">Quick Actions</th>
+              </tr>
+            </thead>
+            <tbody id="resultsTableBody">
+              <tr class="empty-row">
+                <td colspan="7">
+                  <div class="empty-state">
+                    <div class="empty-title">Start finding clients in Pakistan</div>
+                    <div class="empty-desc">Pick a city &amp; category above, keep <strong>No Website Only</strong> checked, and click <strong>Search Businesses</strong>.</div>
+                  </div>
+                </td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+      </section>
+
+      <!-- CRM VIEW -->
+      <section class="view" id="view-crm">
+        <header class="view-header">
+          <div>
+            <h1>My Leads Pipeline</h1>
+            <p class="subtitle">Track every contacted Pakistani business, add notes, and close website deals.</p>
+          </div>
+          <div class="header-actions">
+            <button class="btn btn-secondary" id="btnImportCsv">Import CSV</button>
+            <button class="btn btn-primary" id="btnExportCrm">Export CSV</button>
+          </div>
+        </header>
+
+        <div class="kpi-grid">
+          <div class="kpi-card">
+            <div class="kpi-label">Total Leads</div>
+            <div class="kpi-value" id="kpiTotal">0</div>
+          </div>
+          <div class="kpi-card">
+            <div class="kpi-label">With Phone</div>
+            <div class="kpi-value" id="kpiPhone">0</div>
+          </div>
+          <div class="kpi-card">
+            <div class="kpi-label">No Website</div>
+            <div class="kpi-value amber" id="kpiNoWeb">0</div>
+          </div>
+          <div class="kpi-card">
+            <div class="kpi-label">Contacted</div>
+            <div class="kpi-value blue" id="kpiContacted">0</div>
+          </div>
+          <div class="kpi-card">
+            <div class="kpi-label">Interested / Won</div>
+            <div class="kpi-value green" id="kpiWon">0</div>
+          </div>
+        </div>
+
+        <div class="card crm-filters">
+          <input type="text" id="crmSearch" placeholder="Search name, phone, city, notes..." />
+          <select id="crmFilterCity">
+            <option value="">All Cities</option>
+          </select>
+          <select id="crmFilterStatus">
+            <option value="">All Statuses</option>
+            <option value="new">New</option>
+            <option value="contacted">Contacted</option>
+            <option value="interested">Interested</option>
+            <option value="followup">Follow-up</option>
+            <option value="won">Won</option>
+            <option value="rejected">Not Interested</option>
+          </select>
+          <label class="checkbox-pill">
+            <input type="checkbox" id="crmFilterNoWebsite" />
+            <span>No Website</span>
+          </label>
+        </div>
+
+        <div class="card table-card">
+          <table class="data-table">
+            <thead>
+              <tr>
+                <th>Business</th>
+                <th>City / Niche</th>
+                <th>Phone</th>
+                <th>Website</th>
+                <th>Status</th>
+                <th>Notes</th>
+                <th style="width:190px;">Actions</th>
+              </tr>
+            </thead>
+            <tbody id="crmTableBody">
+              <tr class="empty-row">
+                <td colspan="7">
+                  <div class="empty-state">
+                    <div class="empty-title">No saved leads yet</div>
+                    <div class="empty-desc">Go to <strong>Find Leads</strong> to pull businesses and save them here, or import a CSV file.</div>
+                  </div>
+                </td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+      </section>
+
+      <!-- TEMPLATES VIEW -->
+      <section class="view" id="view-templates">
+        <header class="view-header">
+          <div>
+            <h1>WhatsApp Pitch Templates</h1>
+            <p class="subtitle">Placeholders: <code>{business}</code>, <code>{city}</code>, <code>{niche}</code>, <code>{sender}</code>, <code>{agency}</code></p>
+          </div>
+          <div class="header-actions">
+            <button class="btn btn-primary" id="btnAddTemplate">+ New Template</button>
+          </div>
+        </header>
+
+        <div id="templatesList" class="templates-grid"></div>
+      </section>
+
+      <!-- SETTINGS VIEW -->
+      <section class="view" id="view-settings">
+        <header class="view-header">
+          <div>
+            <h1>Settings</h1>
+            <p class="subtitle">Configure your sender signature, optional Google Places API key, and local database.</p>
+          </div>
+        </header>
+
+        <div class="settings-grid">
+          <div class="card settings-card">
+            <h3>Your Pitch Profile</h3>
+            <div class="field">
+              <label for="settingSenderName">Your Name (<code>{sender}</code>)</label>
+              <input type="text" id="settingSenderName" placeholder="e.g. Ali Ahmed" />
+            </div>
+            <div class="field">
+              <label for="settingAgencyName">Agency / Brand Name (<code>{agency}</code>)</label>
+              <input type="text" id="settingAgencyName" placeholder="e.g. CraftWeb PK" />
+            </div>
+            <button class="btn btn-primary" id="btnSaveProfile">Save Profile</button>
+          </div>
+
+          <div class="card settings-card">
+            <h3>Optional: Google Places API Key</h3>
+            <p class="muted">
+              Free OpenStreetMap works out of the box with no key. If you want richer Google Maps data (ratings, reviews, more phone numbers), paste your own Google Places API (New) key below. It stays strictly on your PC.
+            </p>
+            <div class="field">
+              <label for="settingGoogleKey">Google Places API Key</label>
+              <input type="password" id="settingGoogleKey" placeholder="AIza..." />
+            </div>
+            <button class="btn btn-primary" id="btnSaveApiKey">Save API Key</button>
+          </div>
+
+          <div class="card settings-card">
+            <h3>Local Storage &amp; Data</h3>
+            <p class="muted">All leads, templates, and notes are stored locally on your computer:</p>
+            <div class="code-box" id="dataPathBox">Loading...</div>
+            <div class="btn-row">
+              <button class="btn btn-secondary" id="btnOpenDataFolder">Open Folder</button>
+              <button class="btn btn-danger" id="btnClearAllLeads">Clear All Leads</button>
+            </div>
+          </div>
+        </div>
+      </section>
+    </main>
+  </div>
+
+  <!-- WhatsApp Composer Modal -->
+  <div class="modal-backdrop" id="waModal">
+    <div class="modal">
+      <div class="modal-header">
+        <h3>Send WhatsApp Website Pitch</h3>
+        <button class="icon-btn" id="waModalClose">✕</button>
+      </div>
+      <div class="modal-body">
+        <div class="wa-recipient">
+          <strong id="waLeadName">Business</strong>
+          <span id="waLeadPhone">+92 ...</span>
+        </div>
+        <div class="field">
+          <label for="waTemplateSelect">Template</label>
+          <select id="waTemplateSelect"></select>
+        </div>
+        <div class="field">
+          <label for="waMessageText">Message</label>
+          <textarea id="waMessageText" rows="6"></textarea>
+        </div>
+      </div>
+      <div class="modal-footer">
+        <button class="btn btn-secondary" id="waCopyMsgBtn">Copy Message</button>
+        <button class="btn btn-whatsapp" id="waSendBtn">Open in WhatsApp</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Manual Lead Modal -->
+  <div class="modal-backdrop" id="manualModal">
+    <div class="modal">
+      <div class="modal-header">
+        <h3>Add Lead Manually</h3>
+        <button class="icon-btn" id="manualModalClose">✕</button>
+      </div>
+      <div class="modal-body">
+        <div class="form-two">
+          <div class="field">
+            <label for="manualName">Business Name *</label>
+            <input type="text" id="manualName" placeholder="e.g. Smile Dental Clinic" />
+          </div>
+          <div class="field">
+            <label for="manualPhone">Phone / WhatsApp *</label>
+            <input type="text" id="manualPhone" placeholder="e.g. 0300 1234567" />
+          </div>
+          <div class="field">
+            <label for="manualCity">City</label>
+            <input type="text" id="manualCity" placeholder="e.g. Lahore" />
+          </div>
+          <div class="field">
+            <label for="manualNiche">Category</label>
+            <input type="text" id="manualNiche" placeholder="e.g. Dentist" />
+          </div>
+          <div class="field">
+            <label for="manualWebsite">Website (leave empty if none)</label>
+            <input type="text" id="manualWebsite" placeholder="" />
+          </div>
+          <div class="field">
+            <label for="manualEmail">Email (optional)</label>
+            <input type="text" id="manualEmail" placeholder="" />
+          </div>
+        </div>
+        <div class="field">
+          <label for="manualAddress">Address</label>
+          <input type="text" id="manualAddress" placeholder="Gulberg III, Lahore" />
+        </div>
+        <div class="field">
+          <label for="manualNotes">Notes</label>
+          <textarea id="manualNotes" rows="3" placeholder="Found on Instagram / referral..."></textarea>
+        </div>
+      </div>
+      <div class="modal-footer">
+        <button class="btn btn-secondary" id="manualCancelBtn">Cancel</button>
+        <button class="btn btn-primary" id="manualSaveBtn">Save Lead</button>
+      </div>
+    </div>
+  </div>
+
+  <div class="toast-container" id="toastContainer"></div>
+  <script src="app.js"></script>
+</body>
+</html>

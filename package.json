@@ -1,0 +1,22 @@
+{
+  "name": "paklead-finder",
+  "version": "1.0.0",
+  "description": "Pakistan Local Business Lead Finder & Website Sales CRM (Electron Desktop App)",
+  "main": "src/main/main.js",
+  "scripts": {
+    "start": "electron .",
+    "check": "node scripts/check.js"
+  },
+  "keywords": [
+    "electron",
+    "pakistan",
+    "leads",
+    "crm",
+    "openstreetmap",
+    "google-places"
+  ],
+  "license": "MIT",
+  "devDependencies": {
+    "electron": "^35.0.0"
+  }
+}
